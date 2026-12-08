@@ -147,7 +147,7 @@ fn draw_library(canvas: &mut Canvas<Window>, app: &App) -> Result<()> {
         canvas,
         &format!("PAGE {current_page}/{page_count}"),
         408,
-        218,
+        222,
         AMBER,
     )?;
     Ok(())
