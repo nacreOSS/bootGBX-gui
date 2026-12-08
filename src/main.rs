@@ -11,7 +11,7 @@ use std::{
 use anyhow::{Context, Result};
 use library::{Game, LaunchOption, SaveKind, scan_games};
 use sdl2::{
-    controller::{Button as PadButton, GameController},
+    controller::{Axis as PadAxis, Button as PadButton, GameController},
     event::Event,
     keyboard::Keycode,
     mouse::MouseButton,
@@ -46,6 +46,8 @@ struct App {
     active_playtime: Option<ActivePlaytime>,
     start_held: bool,
     back_held: bool,
+    left_trigger_pressed: bool,
+    right_trigger_pressed: bool,
     exit_chord_since: Option<Instant>,
     exit_chord_sent: bool,
 }
@@ -94,6 +96,8 @@ impl App {
             active_playtime: None,
             start_held: false,
             back_held: false,
+            left_trigger_pressed: false,
+            right_trigger_pressed: false,
             exit_chord_since: None,
             exit_chord_sent: false,
         };
@@ -417,6 +421,9 @@ fn main() -> Result<()> {
                 }
                 Event::ControllerButtonDown { button, .. } => handle_pad(&mut app, button, true),
                 Event::ControllerButtonUp { button, .. } => handle_pad(&mut app, button, false),
+                Event::ControllerAxisMotion { axis, value, .. } => {
+                    handle_trigger(&mut app, axis, value)
+                }
                 Event::MouseMotion { x, y, .. } => {
                     app.mouse = (x, y);
                     update_hover(&mut app);
@@ -439,6 +446,29 @@ fn main() -> Result<()> {
     Ok(())
 }
 
+fn handle_trigger(app: &mut App, axis: PadAxis, value: i16) {
+    const PRESSED_THRESHOLD: i16 = 16_000;
+    let pressed = value > PRESSED_THRESHOLD;
+    let page_direction = match axis {
+        PadAxis::TriggerLeft => {
+            let just_pressed = pressed && !app.left_trigger_pressed;
+            app.left_trigger_pressed = pressed;
+            just_pressed.then_some(-1)
+        }
+        PadAxis::TriggerRight => {
+            let just_pressed = pressed && !app.right_trigger_pressed;
+            app.right_trigger_pressed = pressed;
+            just_pressed.then_some(1)
+        }
+        _ => None,
+    };
+    if app.child.is_none()
+        && let Some(direction) = page_direction
+    {
+        navigate_page(app, direction);
+    }
+}
+
 fn handle_key(app: &mut App, key: Keycode) {
     match key {
         Keycode::Escape => {
@@ -457,12 +487,8 @@ fn handle_key(app: &mut App, key: Keycode) {
         Keycode::F5 => app.refresh(),
         Keycode::G => app.view = View::Library,
         Keycode::S => app.view = View::Saves,
-        Keycode::PageUp if app.view == View::Library => {
-            app.selection = app.selection.saturating_sub(PAGE_SIZE);
-        }
-        Keycode::PageDown if app.view == View::Library && !app.games.is_empty() => {
-            app.selection = (app.selection + PAGE_SIZE).min(app.games.len() - 1);
-        }
+        Keycode::PageUp => navigate_page(app, -1),
+        Keycode::PageDown => navigate_page(app, 1),
         _ => {}
     }
 }
@@ -497,6 +523,26 @@ fn handle_pad(app: &mut App, button: PadButton, down: bool) {
         }
         _ => {}
     }
+}
+
+fn navigate_page(app: &mut App, direction: isize) {
+    let (count, page_size) = match app.view {
+        View::Library => (app.games.len(), PAGE_SIZE),
+        View::Saves => (app.save_list().len(), 8),
+    };
+    if count == 0 {
+        return;
+    }
+
+    let selection = match app.view {
+        View::Library => &mut app.selection,
+        View::Saves => &mut app.save_selection,
+    };
+    let current_page = *selection / page_size;
+    let last_page = count.div_ceil(page_size) - 1;
+    let next_page = (current_page as isize + direction).clamp(0, last_page as isize) as usize;
+    let offset = *selection % page_size;
+    *selection = (next_page * page_size + offset).min(count - 1);
 }
 
 fn move_selection(app: &mut App, dx: isize, dy: isize) {

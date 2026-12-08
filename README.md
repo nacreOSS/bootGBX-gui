@@ -22,6 +22,6 @@ BOOTGBX_DATA_DIR=/path/to/bootgbx-data cage -- ./target/release/bootGBX-gui
 
 ## Controls
 
-- **Gamepad:** D-pad to move, South/A to open or confirm, East/B to go back, Start to launch, shoulder buttons to switch Library/Saves. Hold Start + Select for 650 ms during a game to exit cleanly.
-- **Keyboard:** arrows, Enter/Space, Escape, Tab, and F5 to refresh.
+- **Gamepad:** D-pad to move, South/A to open or confirm, East/B to go back, shoulder buttons to switch Library/Saves, and LT/RT triggers to change pages. Hold Start + Select for 650 ms during a game to exit cleanly.
+- **Keyboard:** arrows, Page Up/Down, Enter/Space, Escape, Tab, and F5 to refresh.
 - **Mouse:** click a game, tab, save row, or launch option.

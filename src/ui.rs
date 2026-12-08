@@ -224,10 +224,13 @@ fn draw_footer(canvas: &mut Canvas<Window>, app: &App) -> Result<()> {
         draw_text(canvas, "HOLD START + SELECT TO EXIT GAME", 98, 244, AMBER)?;
     } else {
         draw_text(canvas, "D-PAD MOVE", 12, 244, GREEN)?;
-        draw_text(canvas, "A PLAY", 112, 244, AMBER)?;
-        draw_text(canvas, "B BACK", 184, 244, MAGENTA)?;
-        draw_text(canvas, "LB/RB TABS", 265, 244, CYAN)?;
-        draw_text(canvas, "MOUSE CLICK", 367, 244, WHITE)?;
+        draw_text(canvas, "A PLAY", 84, 244, AMBER)?;
+        draw_text(canvas, "B BACK", 136, 244, MAGENTA)?;
+        draw_text(canvas, "LB/RB TABS", 188, 244, CYAN)?;
+        draw_text(canvas, "LT PREV", 252, 244, GREEN)?;
+        draw_text(canvas, "RT NEXT", 315, 244, AMBER)?;
+        draw_text(canvas, "PGUP/DN", 371, 244, CYAN)?;
+        draw_text(canvas, "MOUSE", 420, 244, WHITE)?;
     }
     draw_text_limited(
         canvas,
