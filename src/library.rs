@@ -11,6 +11,7 @@ pub(crate) struct Game {
     pub(crate) title: String,
     pub(crate) save_dir: PathBuf,
     pub(crate) saves: Vec<SaveFile>,
+    pub(crate) playtime_seconds: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -73,11 +74,16 @@ pub(crate) fn scan_games(games_dir: &Path, saves_dir: &Path) -> Vec<Game> {
             let _ = fs::create_dir_all(&save_dir);
             import_legacy_saves(&path, saves_dir, &save_dir);
             let saves = find_saves(&path, &save_dir);
+            let playtime_seconds = fs::read_to_string(save_dir.join(".playtime-seconds"))
+                .ok()
+                .and_then(|value| value.trim().parse().ok())
+                .unwrap_or(0);
             Game {
                 path,
                 title,
                 save_dir,
                 saves,
+                playtime_seconds,
             }
         })
         .collect()

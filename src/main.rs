@@ -43,10 +43,19 @@ struct App {
     hover_launch: Option<usize>,
     quit: bool,
     child: Option<Child>,
+    active_playtime: Option<ActivePlaytime>,
     start_held: bool,
     back_held: bool,
     exit_chord_since: Option<Instant>,
     exit_chord_sent: bool,
+}
+
+struct ActivePlaytime {
+    game_path: PathBuf,
+    save_dir: PathBuf,
+    base_seconds: u64,
+    started: Instant,
+    last_saved_elapsed: u64,
 }
 
 impl App {
@@ -82,6 +91,7 @@ impl App {
             hover_launch: None,
             quit: false,
             child: None,
+            active_playtime: None,
             start_held: false,
             back_held: false,
             exit_chord_since: None,
@@ -211,6 +221,8 @@ impl App {
             return;
         };
         let game_path = game.path.clone();
+        let game_save_dir = game.save_dir.clone();
+        let base_playtime = game.playtime_seconds;
         if option.is_new
             && let Err(error) = std::fs::create_dir_all(&option.save_dir)
         {
@@ -239,6 +251,13 @@ impl App {
         match result {
             Ok(child) => {
                 self.child = Some(child);
+                self.active_playtime = Some(ActivePlaytime {
+                    game_path,
+                    save_dir: game_save_dir,
+                    base_seconds: base_playtime,
+                    started: Instant::now(),
+                    last_saved_elapsed: 0,
+                });
                 self.message = format!("PLAYING · {}", self.games[self.selection].title);
                 self.launch_options.clear();
             }
@@ -252,7 +271,9 @@ impl App {
         };
         match child.try_wait() {
             Ok(Some(status)) => {
+                self.persist_active_playtime(true);
                 self.child = None;
+                self.active_playtime = None;
                 self.message = if status.success() {
                     "GAME CLOSED · BACK IN LIBRARY".into()
                 } else {
@@ -260,10 +281,52 @@ impl App {
                 };
                 self.refresh_saves_only();
             }
-            Ok(None) => {}
+            Ok(None) => self.persist_active_playtime(false),
             Err(error) => {
+                self.persist_active_playtime(true);
                 self.message = format!("COULD NOT CHECK GAME PROCESS: {error}");
                 self.child = None;
+                self.active_playtime = None;
+            }
+        }
+    }
+
+    fn persist_active_playtime(&mut self, force: bool) {
+        let update = {
+            let Some(active) = self.active_playtime.as_mut() else {
+                return;
+            };
+            let elapsed = active.started.elapsed().as_secs();
+            if elapsed <= active.last_saved_elapsed
+                || (!force && elapsed - active.last_saved_elapsed < 30)
+            {
+                return;
+            }
+            (
+                active.game_path.clone(),
+                active.save_dir.clone(),
+                active.base_seconds.saturating_add(elapsed),
+                elapsed,
+            )
+        };
+
+        let (game_path, save_dir, total_seconds, elapsed) = update;
+        let path = save_dir.join(".playtime-seconds");
+        let temp_path = save_dir.join(format!(".playtime-seconds.tmp-{}", std::process::id()));
+        let write_result = std::fs::write(&temp_path, format!("{total_seconds}\n"))
+            .and_then(|()| std::fs::rename(&temp_path, &path));
+        match write_result {
+            Ok(()) => {
+                if let Some(active) = self.active_playtime.as_mut() {
+                    active.last_saved_elapsed = elapsed;
+                }
+                if let Some(game) = self.games.iter_mut().find(|game| game.path == game_path) {
+                    game.playtime_seconds = total_seconds;
+                }
+            }
+            Err(error) => {
+                let _ = std::fs::remove_file(&temp_path);
+                self.message = format!("COULD NOT SAVE PLAYTIME: {error}");
             }
         }
     }

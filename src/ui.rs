@@ -91,7 +91,12 @@ fn draw_library(canvas: &mut Canvas<Window>, app: &App) -> Result<()> {
         draw_text_limited(canvas, &title, x + 40, y + 10, WHITE, 95)?;
         draw_text_limited(
             canvas,
-            &format!("{} SAVE FILE(S)", game.saves.len()),
+            &format!(
+                "{} SAVE · {}H{:02}M",
+                game.saves.len(),
+                game.playtime_seconds / 3600,
+                game.playtime_seconds % 3600 / 60
+            ),
             x + 40,
             y + 25,
             if game.saves.is_empty() {

@@ -1,6 +1,6 @@
 # bootGBX-gui
 
-A controller-first fullscreen game library for BootGBX. It runs as a Wayland app inside Cage, launches mGBA as a second Cage app, and returns to the library when mGBA exits. It also supports keyboard and mouse input.
+A controller-first fullscreen game library for BootGBX. It runs as a Wayland app inside Cage, launches mGBA as a second Cage app, and returns to the library when mGBA exits. It also supports keyboard and mouse input. Per-game playtime is shown in the library and saved to the persistent data directory.
 
 ## Build
 
