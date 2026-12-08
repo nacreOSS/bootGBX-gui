@@ -88,7 +88,19 @@ fn draw_library(canvas: &mut Canvas<Window>, app: &App) -> Result<()> {
         draw_cartridge(canvas, x + 7, y + 8, if selected { GREEN } else { AMBER })?;
         let game = &app.games[index];
         let title = game.title.to_ascii_uppercase();
-        draw_text_limited(canvas, &title, x + 40, y + 10, WHITE, 95)?;
+        if selected {
+            draw_scroll_text(
+                canvas,
+                &title,
+                x + 40,
+                y + 10,
+                WHITE,
+                95,
+                app.ui_started.elapsed().as_millis(),
+            )?;
+        } else {
+            draw_text_limited(canvas, &title, x + 40, y + 10, WHITE, 95)?;
+        }
         draw_text_limited(
             canvas,
             &format!(
@@ -170,20 +182,21 @@ fn draw_saves(canvas: &mut Canvas<Window>, app: &App) -> Result<()> {
             draw_rect(canvas, Rect::new(16, y - 3, 448, 15), MUTED_GREEN, true)?;
         }
         let ink = if selected { GREEN } else { WHITE };
-        draw_text_limited(canvas, &game.title.to_ascii_uppercase(), 20, y, ink, 150)?;
-        draw_text_limited(
-            canvas,
-            &format!(
-                "{} {}",
-                save.slot_name,
-                save.path.file_name().unwrap_or_default().to_string_lossy()
-            )
-            .to_ascii_uppercase(),
-            178,
-            y,
-            ink,
-            205,
-        )?;
+        let elapsed = app.ui_started.elapsed().as_millis();
+        let game_title = game.title.to_ascii_uppercase();
+        let save_name = format!(
+            "{} {}",
+            save.slot_name,
+            save.path.file_name().unwrap_or_default().to_string_lossy()
+        )
+        .to_ascii_uppercase();
+        if selected {
+            draw_scroll_text(canvas, &game_title, 20, y, ink, 150, elapsed)?;
+            draw_scroll_text(canvas, &save_name, 178, y, ink, 205, elapsed)?;
+        } else {
+            draw_text_limited(canvas, &game_title, 20, y, ink, 150)?;
+            draw_text_limited(canvas, &save_name, 178, y, ink, 205)?;
+        }
         draw_text_limited(
             canvas,
             &format!("{} {}K", save.kind.label(), save.bytes.div_ceil(1024)),
@@ -250,7 +263,15 @@ fn draw_launch_dialog(canvas: &mut Canvas<Window>, app: &App) -> Result<()> {
         .get(app.selection)
         .map(|game| game.title.to_ascii_uppercase())
         .unwrap_or_else(|| "SELECT GAME".into());
-    draw_text_limited(canvas, &title, 65, 56, BLACK, 340)?;
+    draw_scroll_text(
+        canvas,
+        &title,
+        65,
+        56,
+        BLACK,
+        340,
+        app.ui_started.elapsed().as_millis(),
+    )?;
     draw_text(canvas, "CHOOSE A SAVE SLOT", 66, 77, CYAN)?;
 
     let first = app.launch_selection / 5 * 5;
@@ -260,14 +281,20 @@ fn draw_launch_dialog(canvas: &mut Canvas<Window>, app: &App) -> Result<()> {
         if selected {
             draw_rect(canvas, Rect::new(64, y - 3, 352, 16), MUTED_GREEN, true)?;
         }
-        draw_text_limited(
-            canvas,
-            &app.launch_options[index].label.to_ascii_uppercase(),
-            70,
-            y,
-            if selected { GREEN } else { WHITE },
-            332,
-        )?;
+        let label = app.launch_options[index].label.to_ascii_uppercase();
+        if selected {
+            draw_scroll_text(
+                canvas,
+                &label,
+                70,
+                y,
+                GREEN,
+                332,
+                app.ui_started.elapsed().as_millis(),
+            )?;
+        } else {
+            draw_text_limited(canvas, &label, 70, y, WHITE, 332)?;
+        }
     }
     draw_text(canvas, "A SELECT", 67, 205, GREEN)?;
     draw_text(canvas, "B / ESC CANCEL", 307, 205, AMBER)?;
@@ -346,6 +373,43 @@ fn draw_rect(canvas: &mut Canvas<Window>, rect: Rect, ink: Color, fill: bool) ->
 
 fn draw_text(canvas: &mut Canvas<Window>, text: &str, x: i32, y: i32, ink: Color) -> Result<()> {
     draw_text_limited(canvas, text, x, y, ink, 480 - x)
+}
+
+fn draw_scroll_text(
+    canvas: &mut Canvas<Window>,
+    text: &str,
+    x: i32,
+    y: i32,
+    ink: Color,
+    max_width: i32,
+    elapsed_ms: u128,
+) -> Result<()> {
+    let character_count = text.chars().count();
+    let visible_characters = ((max_width + 1) / 6) as usize;
+    if character_count <= visible_characters || visible_characters == 0 {
+        return draw_text_limited(canvas, text, x, y, ink, max_width);
+    }
+
+    const PAUSE_MS: u128 = 900;
+    const STEP_MS: u128 = 140;
+    let overflow = character_count - visible_characters;
+    let travel_ms = overflow as u128 * STEP_MS;
+    let cycle_ms = 2 * PAUSE_MS + 2 * travel_ms;
+    let phase = elapsed_ms % cycle_ms;
+    let offset = if phase < PAUSE_MS {
+        0
+    } else if phase < PAUSE_MS + travel_ms {
+        ((phase - PAUSE_MS) / STEP_MS + 1) as usize
+    } else if phase < 2 * PAUSE_MS + travel_ms {
+        overflow
+    } else {
+        overflow.saturating_sub(((phase - 2 * PAUSE_MS - travel_ms) / STEP_MS) as usize)
+    };
+
+    canvas.set_clip_rect(Some(Rect::new(x, y, max_width as u32, 7)));
+    let result = draw_text(canvas, text, x - offset as i32 * 6, y, ink);
+    canvas.set_clip_rect(None);
+    result
 }
 
 fn draw_text_limited(
