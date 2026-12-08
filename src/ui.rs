@@ -28,7 +28,7 @@ pub(crate) fn draw(canvas: &mut Canvas<Window>, app: &App) -> Result<()> {
 
 fn draw_header(canvas: &mut Canvas<Window>, app: &App) -> Result<()> {
     draw_rect(canvas, Rect::new(0, 0, 480, 31), CYAN, false)?;
-    draw_text(canvas, "bootGBX", 14, 8, GREEN)?;
+    draw_text(canvas, "bootGBX", 14, 10, GREEN)?;
     draw_text(canvas, "GAME LIBRARY", 74, 10, AMBER)?;
 
     let total_saves: usize = app.games.iter().map(|game| game.saves.len()).sum();
