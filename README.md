@@ -1,4 +1,9 @@
-# bootGBX-gui
+<h1 align="center">
+bootGBX-gui
+</h1>
+<p align="center">
+The GUI Launcher for bootGBX
+</p>
 
 A controller-first fullscreen game library for BootGBX. It runs as a Wayland app inside Cage, launches mGBA as a second Cage app, and returns to the library when mGBA exits. It also supports keyboard and mouse input. Per-game playtime is shown in the library and saved to the persistent data directory.
 
@@ -20,8 +25,6 @@ BOOTGBX_DATA_DIR=/path/to/bootgbx-data cage -- ./target/release/bootGBX-gui
 
 `BOOTGBX_DATA_DIR` should contain `games/` and `saves/`. Defaults to `~/.local/share/bootgbx` when not set. The emulator executable can be overridden with `BOOTGBX_EMULATOR` (default: `mgba`).
 
-## Controls
+## Note
 
-- **Gamepad:** D-pad to move, South/A to open or confirm, East/B to go back, shoulder buttons to switch Library/Saves, and LT/RT triggers to change pages. Hold Start + Select for 650 ms during a game to exit cleanly.
-- **Keyboard:** arrows, Page Up/Down, Enter/Space, Escape, Tab, and F5 to refresh.
-- **Mouse:** click a game, tab, save row, or launch option.
+This program was built for use in [bootGBX](https://github.com/nacreoss/bootGBX-iso.git) and is not meant to run standalone, though it should still be fine.
