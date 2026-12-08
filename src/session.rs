@@ -6,7 +6,7 @@ use std::{
 
 use anyhow::{Context, Result};
 
-use crate::library::{Game, LaunchOption};
+use crate::game_catalog::{Game, LaunchOption};
 
 const PLAYTIME_CHECKPOINT_SECONDS: u64 = 30;
 

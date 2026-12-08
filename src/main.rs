@@ -1,6 +1,6 @@
 mod app;
+mod game_catalog;
 mod input;
-mod library;
 mod session;
 mod ui;
 

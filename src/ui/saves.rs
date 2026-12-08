@@ -1,6 +1,6 @@
 use crate::{
     app::App,
-    library::SaveKind,
+    game_catalog::SaveKind,
     ui::draw::{
         AMBER, CYAN, GREEN, MAGENTA, MUTED_GREEN, WHITE, draw_rect, draw_scroll_text, draw_text,
         draw_text_limited,

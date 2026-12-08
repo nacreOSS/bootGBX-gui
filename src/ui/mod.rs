@@ -1,7 +1,7 @@
 mod dialog;
 mod draw;
 mod hit_test;
-mod library;
+mod library_screen;
 mod saves;
 
 use crate::{
@@ -20,7 +20,7 @@ pub(crate) fn draw(canvas: &mut Canvas<Window>, app: &App) -> Result<()> {
     canvas.clear();
     draw_header(canvas, app)?;
     match app.view {
-        View::Library => library::draw(canvas, app)?,
+        View::Library => library_screen::draw(canvas, app)?,
         View::Saves => saves::draw(canvas, app)?,
     }
     draw_footer(canvas, app)?;

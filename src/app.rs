@@ -4,7 +4,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::library::{Game, LaunchOption, SaveKind, scan_games};
+use crate::game_catalog::{Game, LaunchOption, SaveKind, scan_games};
 use crate::session::{GamePoll, GameSession};
 use anyhow::{Context, Result};
 
