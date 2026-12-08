@@ -49,8 +49,9 @@ pub(super) fn draw(canvas: &mut Canvas<Window>, app: &App) -> Result<()> {
         draw_text_limited(
             canvas,
             &format!(
-                "{} SAVE · {}H{:02}M",
+                "{} SAVE{}· {}H{:02}M",
                 game.saves.len(),
+                if game.saves.len() == 1 { " " } else { "S" },
                 game.playtime_seconds / 3600,
                 game.playtime_seconds % 3600 / 60
             ),
