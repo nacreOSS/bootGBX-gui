@@ -1,0 +1,16 @@
+[package]
+name = "bootgbx-gui"
+version = "0.1.0"
+edition = "2024"
+description = "Fullscreen SDL2 game launcher for the BootGBX emulator USB"
+license = "MIT"
+
+[[bin]]
+name = "bootGBX-gui"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0"
+dirs = "6.0"
+libc = "0.2"
+sdl2 = "0.38"
